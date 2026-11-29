@@ -1,6 +1,6 @@
 'use client';
 
-import { COPY, fmtDate, fmtTime, money, toNum } from '@liftcrew/shared';
+import { COPY, fmtDate, fmtTime, jobHasStarted, money, toNum } from '@liftcrew/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { canComplete, findMoversHref, hireOf, isActive, isPast, openSpots, reviewedIds } from '@/lib/job-helpers';
@@ -64,6 +64,7 @@ export function JobTicket({ job, board, today, dismissed, onDismiss }: {
 
   const open = job.status === 'open';
   const past = isPast(job, today);
+  const started = jobHasStarted(job.work_date, job.start_time);
   const spots = openSpots(job);
   const reviewed = reviewedIds(job);
 
@@ -108,6 +109,7 @@ export function JobTicket({ job, board, today, dismissed, onDismiss }: {
             hire={hireOf(board.hires, b.mover_id)}
             phone={board.phones[b.mover_id]}
             jobOpen={open}
+            canWithdraw={!started}
             reviewed={reviewed.has(b.id)}
             onTip={() => setDialog({ kind: 'tip', booking: b })}
             onReview={() => setDialog({ kind: 'review', booking: b })}
@@ -145,7 +147,7 @@ export function JobTicket({ job, board, today, dismissed, onDismiss }: {
               Mark job complete
             </button>
           ) : null}
-          {!confirmCancel ? (
+          {!confirmCancel && !(started && hasConfirmed) ? (
             <button type="button" className="btn quiet" onClick={() => setConfirmCancel(true)}>Cancel job</button>
           ) : null}
           {(hasConfirmed || past) && !completable ? (

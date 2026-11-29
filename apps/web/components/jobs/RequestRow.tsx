@@ -10,6 +10,7 @@ import { Avatar } from '../Pills';
 export function RequestRow({ request, canBook, onBook }: { request: RequestRowData; canBook: boolean; onBook: () => void }) {
   const name = moverName(request.movers);
   const verified = request.movers?.id_verified ?? false;
+  const blocked = request.movers?.background === 'not_clear';
   return (
     <div className="crew-row">
       <div className="who-line">
@@ -21,8 +22,9 @@ export function RequestRow({ request, canBook, onBook }: { request: RequestRowDa
       </div>
       <div className="row">
         {!verified ? <span className="pill warn">ID check pending</span> : null}
+        {blocked ? <span className="pill bad">Can&apos;t be booked right now</span> : null}
         <Link className="btn quiet sm" href={`/movers/${request.mover_id}`}>Profile</Link>
-        {canBook && verified ? (
+        {canBook && verified && !blocked ? (
           <button type="button" className="btn sm" onClick={onBook}>Book {firstName(name)}</button>
         ) : null}
       </div>

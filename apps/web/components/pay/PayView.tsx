@@ -122,6 +122,12 @@ export function PayView({ lines, fees, companyName, jobPrefix, today }: {
         </table>
       </div>
 
+      <h2 className="section-label">Accounting software</h2>
+      <div className="card" style={{ maxWidth: 720 }}>
+        <p>{COPY.noAccountingLink}</p>
+        <p className="hint">{COPY.doubleCount} QuickBooks Desktop uses Export, then File, Utilities, Import, IIF Files.</p>
+      </div>
+
       <h2 className="section-label">Your LiftCrew bill</h2>
       <Bill fees={fees} today={today} />
 

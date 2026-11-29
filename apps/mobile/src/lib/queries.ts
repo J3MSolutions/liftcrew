@@ -1,7 +1,9 @@
 import {
+  isMissingRelation,
   todayISO,
   toNum,
   type Booking,
+  type DocumentRequest,
   type HireStatus,
   type Job,
   type MoverStats,
@@ -219,4 +221,92 @@ export async function loadMyRecord(moverId: string): Promise<MyRecord> {
     };
   });
   return { stats: stats?.find((s) => s.mover_id === moverId) ?? null, reviews: rows };
+}
+
+/* ------------------------------------------------------------------ Documents tab */
+
+export interface EmployerPortal {
+  id: string;
+  name: string;
+  portalName: string | null;
+  portalUrl: string | null;
+}
+
+export interface MoverDocument extends DocumentRequest {
+  companyName: string;
+  portalName: string | null;
+  portalUrl: string | null;
+}
+
+export interface MoverDocuments {
+  /** False until the documents migration has been applied. */
+  available: boolean;
+  requests: MoverDocument[];
+  employers: EmployerPortal[];
+}
+
+type CompanyPortal = { id: string; name: string; payroll_portal_name: string | null; payroll_portal_url: string | null };
+
+function asPortal(v: unknown): CompanyPortal | null {
+  const row = one(v as CompanyPortal | CompanyPortal[] | null);
+  return row?.id ? row : null;
+}
+
+/** Companies that have finished hiring this mover, or that this mover completed a job for. */
+export async function loadEmployers(moverId: string): Promise<EmployerPortal[]> {
+  const [hires, bookings] = await Promise.all([
+    supabase
+      .from('hires')
+      .select('status, companies(id, name, payroll_portal_name, payroll_portal_url)')
+      .eq('mover_id', moverId)
+      .eq('status', 'done'),
+    supabase
+      .from('bookings')
+      .select('jobs(company_id, companies(id, name, payroll_portal_name, payroll_portal_url))')
+      .eq('mover_id', moverId)
+      .eq('status', 'completed'),
+  ]);
+  const byId = new Map<string, EmployerPortal>();
+  const add = (c: CompanyPortal | null) => {
+    if (!c) return;
+    byId.set(c.id, {
+      id: c.id,
+      name: c.name,
+      portalName: c.payroll_portal_name,
+      portalUrl: c.payroll_portal_url,
+    });
+  };
+  if (hires.error) throw hires.error;
+  if (bookings.error) throw bookings.error;
+  for (const row of (hires.data ?? []) as { companies: unknown }[]) add(asPortal(row.companies));
+  for (const row of (bookings.data ?? []) as { jobs: unknown }[]) {
+    const job = one(row.jobs as { companies: unknown } | { companies: unknown }[] | null);
+    add(asPortal(job?.companies));
+  }
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function loadDocuments(moverId: string): Promise<MoverDocuments> {
+  const employers = await loadEmployers(moverId);
+  const { data, error } = await supabase
+    .from('document_requests')
+    .select('*, companies(id, name, payroll_portal_name, payroll_portal_url)')
+    .eq('mover_id', moverId)
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error) {
+    if (isMissingRelation(error, 'document_requests')) return { available: false, requests: [], employers };
+    throw error;
+  }
+  type Raw = DocumentRequest & { companies: unknown };
+  const requests = ((data ?? []) as Raw[]).map((row) => {
+    const company = asPortal(row.companies);
+    return {
+      ...row,
+      companyName: company?.name ?? 'Moving company',
+      portalName: company?.payroll_portal_name ?? null,
+      portalUrl: company?.payroll_portal_url ?? null,
+    };
+  });
+  return { available: true, requests, employers };
 }
