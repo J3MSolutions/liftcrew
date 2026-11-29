@@ -4,6 +4,7 @@ import {
   WEEKDAYS,
   containsSensitiveNumber,
   toNum,
+  usPhoneDigits,
   type LicenseClass,
   type Mover,
   type Weekday,
@@ -51,8 +52,6 @@ export function draftFromMover(m: Mover, phone: string | null): ProfileDraft {
   };
 }
 
-const PHONE_RE = /^[0-9()+. -]{7,20}$/; // same rule as mover_private.phone
-
 /** Checks a draft against the same limits the database enforces. Returns {} when valid. */
 export function validateDraft(d: ProfileDraft, opts: { name: boolean }): ProfileErrors {
   const e: ProfileErrors = {};
@@ -61,9 +60,7 @@ export function validateDraft(d: ProfileDraft, opts: { name: boolean }): Profile
     if (name.length < 2 || name.length > 80) e.fullName = 'Enter your full legal name (2 to 80 characters).';
     else if (containsSensitiveNumber(name)) e.fullName = COPY.sensitive;
   }
-  const phone = d.phone.trim();
-  const digits = phone.replace(/\D/g, '').length;
-  if (!PHONE_RE.test(phone) || digits < 7) e.phone = 'Enter a mobile number, like (707) 555-0148.';
+  if (!usPhoneDigits(d.phone)) e.phone = 'Enter a 10-digit US mobile number, like (707) 555-0148.';
   const city = d.city.trim();
   if (city.length < 2 || city.length > 80) e.city = 'Enter your home base, like Petaluma.';
   else if (containsSensitiveNumber(city)) e.city = COPY.sensitive;

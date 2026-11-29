@@ -58,6 +58,10 @@ function MoverTabs() {
         name="record"
         options={{ title: 'My record', tabBarIcon: ({ color }) => <TabIcon kind="record" color={color} /> }}
       />
+      <Tabs.Screen
+        name="documents"
+        options={{ title: 'Documents', tabBarIcon: ({ color }) => <TabIcon kind="documents" color={color} /> }}
+      />
     </Tabs>
   );
 }

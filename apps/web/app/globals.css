@@ -58,7 +58,7 @@ input:disabled, input:read-only:not([type="checkbox"]) { background: var(--sunk)
 .nav a[aria-current="page"] { background: var(--blanket); color: var(--on-blanket); }
 .count { font-family: var(--mono); font-size: .75rem; background: var(--kraft-tape); color: var(--ink); border-radius: 10px; padding: 0 7px; }
 main { padding: 28px 32px 80px; max-width: 1040px; width: 100%; min-width: 0; }
-.page-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
 .page-head p { max-width: 60ch; }
 
 /* ---------- Buttons ---------- */
@@ -87,7 +87,7 @@ main { padding: 28px 32px 80px; max-width: 1040px; width: 100%; min-width: 0; }
 .list { display: grid; gap: 18px; }
 .ticket { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 12px; min-width: 0; }
 .ticket::before { content: ""; position: absolute; top: -6px; left: 22px; width: 54px; height: 14px; background: var(--kraft-tape); opacity: .85; transform: rotate(-2deg); border-radius: 1px; }
-.ticket-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: start; }
+.ticket-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
 .ticket-head > div { min-width: 0; }
 .ticket-head h3 { overflow-wrap: anywhere; }
 .ticket-no { font-family: var(--mono); font-size: .75rem; color: var(--muted); letter-spacing: .04em; }
@@ -106,7 +106,7 @@ main { padding: 28px 32px 80px; max-width: 1040px; width: 100%; min-width: 0; }
 .phone a { color: inherit; }
 
 /* ---------- Banners and notes ---------- */
-.private, .banner { border: 1px solid var(--kraft-tape); background: var(--kraft-soft); border-radius: var(--r); padding: 10px 12px; font-size: .85rem; display: flex; gap: 10px; align-items: start; }
+.private, .banner { border: 1px solid var(--kraft-tape); background: var(--kraft-soft); border-radius: var(--r); padding: 10px 12px; font-size: .85rem; display: flex; gap: 10px; align-items: flex-start; }
 .private svg, .banner svg { flex: none; margin-top: 2px; color: var(--kraft); }
 .banner.ok { border-color: var(--ok); background: var(--ok-soft); }
 .banner.bad { border-color: var(--bad); background: var(--bad-soft); }
@@ -146,7 +146,7 @@ main { padding: 28px 32px 80px; max-width: 1040px; width: 100%; min-width: 0; }
 .field label, .qlabel { font-size: .8rem; font-weight: 600; }
 .field input, .field select, .field textarea { width: 100%; }
 .hint { font-size: .78rem; color: var(--muted); }
-.check { display: flex; gap: 8px; align-items: start; cursor: pointer; }
+.check { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
 .check input { margin-top: 3px; flex: none; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg button { all: unset; cursor: pointer; padding: 6px 14px; font-size: .88rem; }
@@ -174,7 +174,7 @@ tbody tr:last-child td { border-bottom: 0; }
 dialog.modal { border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); background: var(--surface); color: var(--ink); }
 dialog.modal::backdrop { background: rgba(10, 16, 24, .5); }
 .modal-in { padding: 22px; display: grid; gap: 16px; }
-.modal-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.modal-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .modal-head > div { min-width: 0; }
 .x { all: unset; cursor: pointer; font-size: 1.4rem; line-height: 1; color: var(--muted); padding: 2px 6px; border-radius: 4px; }
 .x:focus-visible { outline: 2px solid var(--blanket); }

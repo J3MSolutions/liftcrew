@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-export type TabIconKind = 'jobs' | 'bookings' | 'availability' | 'record';
+export type TabIconKind = 'jobs' | 'bookings' | 'availability' | 'record' | 'documents';
 
 /** Small tab bar glyphs drawn with Views (no icon font needed). */
 export function TabIcon({ kind, color }: { kind: TabIconKind; color: string }) {
@@ -30,6 +30,15 @@ export function TabIcon({ kind, color }: { kind: TabIconKind; color: string }) {
         {[1, 0, 1, 1, 0].map((on, i) => (
           <View key={i} style={{ width: 3, height: on ? 16 : 8, borderRadius: 1.5, backgroundColor: color, opacity: on ? 1 : 0.5 }} />
         ))}
+      </View>
+    );
+  }
+  if (kind === 'documents') {
+    // A page with a folded corner
+    return (
+      <View style={box}>
+        <View style={{ width: 16, height: 18, borderWidth: 2, borderColor: color, borderRadius: 2 }} />
+        <View style={{ position: 'absolute', top: 3, right: 4, width: 6, height: 6, borderTopWidth: 2, borderRightWidth: 2, borderColor: color }} />
       </View>
     );
   }

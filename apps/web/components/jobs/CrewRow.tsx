@@ -16,6 +16,8 @@ export interface CrewRowProps {
   hire: HireStatus;
   phone: string | undefined;
   jobOpen: boolean;
+  /** False once the job's start time has passed. The company completes the job instead. */
+  canWithdraw: boolean;
   reviewed: boolean;
   onTip: () => void;
   onReview: () => void;
@@ -35,7 +37,7 @@ function subline(b: BookingRow): string {
 }
 
 /** One booking on a job ticket: who, status, pay, paperwork and the actions that apply. */
-export function CrewRow({ booking: b, hire, phone, jobOpen, reviewed, onTip, onReview }: CrewRowProps) {
+export function CrewRow({ booking: b, hire, phone, jobOpen, canWithdraw, reviewed, onTip, onReview }: CrewRowProps) {
   const { run, busy } = useRpc();
   const [confirming, setConfirming] = useState(false);
   const name = moverName(b.movers);
@@ -97,8 +99,11 @@ export function CrewRow({ booking: b, hire, phone, jobOpen, reviewed, onTip, onR
         {completed && !reviewed ? (
           <button type="button" className="btn sm" onClick={onReview}>Review {first}</button>
         ) : null}
-        {active && jobOpen && !confirming ? (
+        {active && jobOpen && canWithdraw && !confirming ? (
           <button type="button" className="btn danger sm" onClick={() => setConfirming(true)}>Withdraw</button>
+        ) : null}
+        {active && jobOpen && !canWithdraw ? (
+          <span className="hint">The job has started. Mark it complete and enter 0 hours for anyone who did not work.</span>
         ) : null}
         <Link className="btn quiet sm" href={`/movers/${b.mover_id}`}>Profile</Link>
       </div>

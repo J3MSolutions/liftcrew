@@ -13,6 +13,14 @@ export type HireStatus = 'needed' | 'sent' | 'done';
 export type BackgroundStatus = 'not_started' | 'pending' | 'clear' | 'not_clear';
 export type CancelReason = 'Sick' | 'Family emergency' | 'Car or truck trouble' | 'Schedule conflict' | 'Other';
 export type DisputeStatus = 'open' | 'upheld' | 'removed';
+export type DocumentType =
+  | 'W-2'
+  | 'Pay stubs'
+  | 'Proof of employment or earnings letter'
+  | 'Copy of my W-4 and DE 4'
+  | 'Final pay statement';
+export type DocumentDelivery = 'portal' | 'email' | 'mail';
+export type DocumentRequestStatus = 'open' | 'ready';
 export type Weekday = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
 export type Num = number | string;
 
@@ -63,6 +71,13 @@ export interface Review {
 export interface ReviewResponse { review_id: string; body: string; created_at: string }
 export interface ReviewDispute { id: string; review_id: string; reason: string; status: DisputeStatus; created_at: string }
 
+/** A pointer to a tax or pay document. The file itself is never stored. */
+export interface DocumentRequest {
+  id: string; company_id: string; mover_id: string; doc_type: DocumentType; tax_year: number;
+  note: string | null; status: DocumentRequestStatus; delivery: DocumentDelivery | null;
+  ready_note: string | null; created_at: string; ready_at: string | null;
+}
+
 export interface MoverStats {
   mover_id: string; jobs_completed: number; reviews: number; on_time_pct: number | null;
   rebook_pct: number | null; no_shows: number; late_cancels: number;
@@ -100,6 +115,8 @@ export interface RpcArgs {
   respond_standby: { p_standby: string; p_accept: boolean };
   respond_to_review: { p_review: string; p_body: string };
   dispute_review: { p_review: string; p_reason: string };
+  request_document: { p_company: string; p_type: DocumentType; p_year: number; p_note: string | null };
+  mark_document_ready: { p_request: string; p_delivery: DocumentDelivery; p_note: string | null };
   mover_stats: { p_movers: string[] };
   my_booking_fees: { p_month?: string | null };
   open_spots: { p_job: string };
