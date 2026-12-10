@@ -4,6 +4,7 @@ import { Nav } from '@/components/Nav';
 import { SignOutButton } from '@/components/SignOutButton';
 import { requireCompany } from '@/lib/auth';
 import { needsAttention } from '@/lib/job-helpers';
+import { openDocumentCount } from '@/lib/documents';
 import { getJobBoard } from '@/lib/jobs';
 
 async function payDueCount(): Promise<number> {
@@ -19,7 +20,7 @@ async function payDueCount(): Promise<number> {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { company } = await requireCompany();
   const today = todayISO();
-  const [board, payDue] = await Promise.all([getJobBoard(company.id), payDueCount()]);
+  const [board, payDue, docOpen] = await Promise.all([getJobBoard(company.id), payDueCount(), openDocumentCount()]);
   const attention = [...board.active, ...board.completed].filter((j) => needsAttention(j, board.hires, today)).length;
 
   return (
@@ -33,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <div className="shell">
-        <Nav companyName={company.name} city={company.city} attention={attention} payDue={payDue} />
+        <Nav companyName={company.name} city={company.city} attention={attention} payDue={payDue} docOpen={docOpen} />
         <main id="main">{children}</main>
       </div>
     </>

@@ -37,8 +37,8 @@ LiftCrew lets **moving companies** book **movers** for jobs. Two apps share one 
 
 ## Security model
 
-All of it lives in `supabase/migrations/20261011000000_core.sql` and is tested by
-`supabase/tests/run_local.sh` (96 checks, including a regression test for every finding of the independent security review).
+All of it lives in `supabase/migrations/` and is tested by
+`supabase/tests/run_local.sh` (including a regression test for every finding of the independent security review).
 
 - Clients get **SELECT only** on tables, plus UPDATE on a few profile columns:
   - `companies`: `city, payroll_portal_name, payroll_portal_url` (name, permit and insurance changes go through LiftCrew staff, who re-verify)
@@ -54,6 +54,7 @@ All of it lives in `supabase/migrations/20261011000000_core.sql` and is tested b
   - `bookings`, `standby`, `job_requests`: the mover involved and the job's company.
   - `hires`: that company and that mover.
   - `reviews`, `review_responses`, `review_disputes`: verified companies, and the reviewed mover.
+  - `document_requests`: that company and that mover. Other companies and other movers never see them.
   - `companies`: any signed-in user can read only `id, name, city, verified, job_prefix, payroll_portal_name, payroll_portal_url, created_at` of verified companies. The owner reads the full record (permit, insurance) with `rpc('my_company')`.
   - Reviews whose dispute LiftCrew staff marked `removed` disappear for everyone and stop counting in `mover_stats`.
   - Nothing about a booking can be withdrawn or canceled once the job's start time has passed; the company completes the job instead (0 hours for anyone who didn't work).
@@ -79,6 +80,10 @@ See `packages/shared/src/types.ts` for exact TypeScript types.
 - `hires(company_id, mover_id, status 'needed'|'sent'|'done')`
 - `reviews(id, booking_id, job_id, company_id, mover_id, showed, on_time, rebook, strengths[], note, created_at)`
 - `review_responses(review_id, body)`, `review_disputes(id, review_id, reason, status)`
+- `document_requests(id, company_id, mover_id, doc_type, tax_year, note, status, delivery, ready_note, created_at, ready_at)`
+  — a pointer only. The file, Social Security number, and tax form are never stored. `doc_type` is one of
+  W-2, Pay stubs, Proof of employment or earnings letter, Copy of my W-4 and DE 4, Final pay statement.
+  `delivery` is `portal`, `email`, or `mail`. Status is `open` then `ready`.
 
 Joins work through PostgREST embedding, e.g.
 `supabase.from('bookings').select('*, jobs(*, companies(name)), movers(full_name)')`.
@@ -100,6 +105,7 @@ Company (caller must own a verified company):
 - `complete_job(p_job, p_entries [{booking_id, hours, tip}], p_already_paid)` — job date must be today or past; every confirmed booking needs an entry
 - `mark_paid(p_booking)`, `mark_standby_paid(p_standby)`, `record_tip(p_booking, p_tip)` (adds to tip, sets pay due)
 - `submit_review(p_booking, p_showed, p_on_time, p_rebook, p_strengths, p_note)`
+- `mark_document_ready(p_request, p_delivery 'portal'|'email'|'mail', p_note)` — portal delivery requires a payroll portal saved in Settings
 - `my_booking_fees(p_month?)` → `[{month, bookings, fee_each, total}]`
 
 Mover (caller must have a mover profile):
@@ -109,6 +115,7 @@ Mover (caller must have a mover profile):
 - `cancel_booking(p_booking, p_reason)` — reason is one of `CANCEL_REASONS`
 - `respond_standby(p_standby, p_accept)` — `false` on an accepted offer = step down
 - `respond_to_review(p_review, p_body)`, `dispute_review(p_review, p_reason)`
+- `request_document(p_company, p_type, p_year, p_note)` — only after hiring paperwork is `done`, or after a completed booking with that company
 
 Either:
 - `mover_stats(p_movers uuid[])` → `[{mover_id, jobs_completed, reviews, on_time_pct, rebook_pct, no_shows, late_cancels}]`

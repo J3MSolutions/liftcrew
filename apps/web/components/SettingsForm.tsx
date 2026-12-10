@@ -70,7 +70,7 @@ export function SettingsForm({ company }: { company: Editable }) {
         </div>
       </div>
       <div>
-        <h2 className="qlabel" style={{ fontFamily: 'var(--body)' }}>Payroll portal</h2>
+        <h2 id="portal" className="qlabel" style={{ fontFamily: 'var(--body)' }}>Payroll portal</h2>
         <p className="hint">Where movers you employ get their W-2s and pay stubs. LiftCrew points them there and never stores tax documents.</p>
       </div>
       <div className="fields">

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildExport, containsSensitiveNumber, csvCell, fmtDate, fmtTime, mdy, todayISO, weekdayOf, type PayRecordRow,
+  buildExport, containsSensitiveNumber, csvCell, fmtDate, fmtTime, jobHasStarted, jobStartsAt, mdy, todayISO,
+  usPhoneDigits, weekdayOf, type PayRecordRow,
 } from '../src/index';
 
 const rows: PayRecordRow[] = [
@@ -18,6 +19,22 @@ test('sensitive numbers match the database rules', () => {
   assert.ok(containsSensitiveNumber('ssn 123 456 789'));
   assert.ok(!containsSensitiveNumber('Call (707) 555-0148 after 5'));
   assert.ok(!containsSensitiveNumber('Moved 3 couches on 10/03/2026, 6.5 hrs'));
+});
+
+test('US phone digits match the database rule', () => {
+  assert.equal(usPhoneDigits('(707) 555-0148'), '7075550148');
+  assert.equal(usPhoneDigits('+1 707.555.0199'), '7075550199');
+  assert.equal(usPhoneDigits('7075550148'), '7075550148');
+  assert.equal(usPhoneDigits('555-0148'), null);
+  assert.equal(usPhoneDigits('123-45-6789'), null);
+  assert.equal(usPhoneDigits('0125550148'), null);
+});
+
+test('job start is California wall-clock time', () => {
+  // 8:00 AM on 17 Oct 2026 is 15:00 UTC (Pacific Daylight Time, UTC-7).
+  assert.equal(jobStartsAt('2026-10-17', '08:00').toISOString(), '2026-10-17T15:00:00.000Z');
+  assert.equal(jobHasStarted('2026-10-17', '08:00', new Date('2026-10-17T14:59:00Z')), false);
+  assert.equal(jobHasStarted('2026-10-17', '08:00', new Date('2026-10-17T15:00:00Z')), true);
 });
 
 test('date helpers', () => {

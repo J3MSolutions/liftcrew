@@ -9,8 +9,10 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
 /** Supabase client for Server Components, Route Handlers and Server Actions. */
 export async function createClient(): Promise<SupabaseClient> {
-  assertEnv();
+  // Touch cookies first so Next treats the route as dynamic. A missing key then
+  // fails the request, not `next build` (Preview deploys may not have the vars).
   const cookieStore = await cookies();
+  assertEnv();
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
       getAll() {

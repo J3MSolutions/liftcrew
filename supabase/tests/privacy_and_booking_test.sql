@@ -255,7 +255,7 @@ select tests.throws($$select public.check_bookable(null::public.jobs, auth.uid()
 select tests.login('');
 select tests.ok((select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) =
-  'app_timezone,app_today,book_requester,cancel_booking,cancel_job,company_can_contact,complete_job,contains_sensitive_number,create_company,create_mover_profile,dispute_review,invite_mover,is_company,is_mover,mark_paid,mark_standby_paid,mover_involved_in_job,mover_stats,my_booking_fees,my_company,my_company_id,offer_standby,open_spots,post_job,record_tip,request_job,respond_booking,respond_standby,respond_to_review,review_removed,set_hire_status,submit_review,withdraw_booking,withdraw_request,withdraw_standby',
+  'app_timezone,app_today,book_requester,cancel_booking,cancel_job,company_can_contact,complete_job,contains_sensitive_number,create_company,create_mover_profile,dispute_review,invite_mover,is_company,is_mover,mark_document_ready,mark_paid,mark_standby_paid,mover_involved_in_job,mover_stats,my_booking_fees,my_company,my_company_id,offer_standby,open_spots,post_job,record_tip,request_document,request_job,respond_booking,respond_standby,respond_to_review,review_removed,set_hire_status,submit_review,withdraw_booking,withdraw_request,withdraw_standby',
   'signed-in users can execute only the intended functions');
 
 -- ---------------------------------------------------------------- company details
@@ -302,5 +302,57 @@ select tests.ok(public.contains_sensitive_number('123456789'), 'detects 9-digit 
 select tests.ok(public.contains_sensitive_number('4111 1111 1111 1111'), 'detects card number');
 select tests.ok(not public.contains_sensitive_number('Call (707) 555-0148 after 5'), 'allows a phone number');
 select tests.ok(not public.contains_sensitive_number('Moved 3 couches on 10/03/2026, 6.5 hrs'), 'allows ordinary text');
+
+-- ---------------------------------------------------------------- document requests: pointers only, never the file
+select tests.login('');
+insert into ids select 'C1', id from public.companies where owner_id = '10000000-0000-0000-0000-000000000001';
+select tests.login('anon');
+select tests.throws('select * from public.document_requests', 'permission denied', 'anonymous users cannot read document requests');
+select tests.login(:mD);
+select tests.throws($$select public.request_document((select v from ids where k='C1'), 'W-2', 2025, null)$$,
+  'employed you', 'a mover who was never hired cannot request documents');
+select tests.login(:mA);
+select tests.throws($$select public.request_document((select v from ids where k='C1'), 'Pay stubs', 2025, null)$$,
+  'employed you', 'paperwork that is only marked sent does not unlock document requests');
+select tests.login(:co1);
+select public.set_hire_status('20000000-0000-0000-0000-00000000000a', 'done');
+select tests.login(:mA);
+insert into ids select 'D1', id from public.request_document((select v from ids where k='C1'), 'Pay stubs', 2025, 'Need it for an apartment application.');
+select tests.throws($$select public.request_document((select v from ids where k='C1'), 'Pay stubs', 2025, null)$$,
+  'already asked', 'one open request per document and year');
+select tests.throws($$select public.request_document((select v from ids where k='C1'), 'W-2', 2025, 'SSN 123-45-6789')$$,
+  'account number', 'a document note cannot contain an SSN');
+select tests.throws($$insert into public.document_requests (company_id, mover_id, doc_type, tax_year) values ((select v from ids where k='C1'), auth.uid(), 'W-2', 2024)$$,
+  'permission denied', 'movers cannot insert document rows directly');
+select tests.ok(tests.n('select * from public.document_requests') = 1, 'a mover sees their own document request');
+select tests.login(:mB);
+select tests.ok(tests.n('select * from public.document_requests') = 0, 'other movers cannot see the request');
+insert into ids select 'D2', id from public.request_document((select v from ids where k='C1'), 'W-2', 2025, null);
+select tests.login(:co2);
+select tests.ok(tests.n('select * from public.document_requests') = 0, 'another company cannot see those requests');
+select tests.throws($$select public.mark_document_ready((select v from ids where k='D1'), 'email', null)$$,
+  'not found', 'a company cannot answer another company''s request');
+select tests.login(:co3);
+select tests.throws($$select public.mark_document_ready((select v from ids where k='D1'), 'email', null)$$,
+  'verified', 'an unverified company cannot answer document requests');
+select tests.login(:mA);
+select tests.throws($$select public.mark_document_ready((select v from ids where k='D1'), 'email', null)$$,
+  'verified', 'a mover cannot mark their own request ready');
+select tests.login('');
+update public.companies set payroll_portal_url = null where id = (select v from ids where k='C1');
+select tests.login(:co1);
+select tests.throws($$select public.mark_document_ready((select v from ids where k='D1'), 'portal', null)$$,
+  'payroll portal', 'portal delivery requires a payroll portal on file');
+select tests.login('');
+update public.companies set payroll_portal_name = 'Gusto', payroll_portal_url = 'https://app.gusto.com' where id = (select v from ids where k='C1');
+select tests.login(:co1);
+select public.mark_document_ready((select v from ids where k='D1'), 'email', 'Sent to the email on file.');
+select tests.ok(tests.val($$select status::text || '/' || delivery::text from public.document_requests where id = (select v from ids where k='D1')$$) = 'ready/email',
+  'company marks a request ready without storing a file');
+select tests.throws($$select public.employed_by((select v from ids where k='C1'), auth.uid())$$,
+  'permission denied', 'the employment helper is not callable by clients');
+select tests.login(:mA);
+select tests.ok(tests.val($$select status from public.document_requests where id = (select v from ids where k='D1')$$) = 'ready',
+  'the mover can see that the document is ready');
 
 \echo ALL TESTS PASSED
